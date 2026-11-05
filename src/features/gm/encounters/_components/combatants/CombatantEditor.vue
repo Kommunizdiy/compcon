@@ -106,6 +106,7 @@
         :encounter="encounter"
         :mode="selectorView"
         @select="addUnit"
+        @imported="addDialog = false"
       />
     </v-card>
   </v-dialog>

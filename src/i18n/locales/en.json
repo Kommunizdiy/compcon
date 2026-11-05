@@ -701,6 +701,19 @@
     }
   },
   "gm": {
+    "npcTextImport": {
+      "title": "From text",
+      "roster": "NPC roster",
+      "help": "Paste NPC lines such as 1x PRIEST (Empowered Shield) or +2x ASSAULT Grunts. Only standalone quantity-prefixed lines are imported. Headings and PC counts are ignored; all units are added as ordinary enemies.",
+      "tier": "NPC tier",
+      "text": "NPC text",
+      "empty": "No NPC lines found. Each line must start with a quantity and x.",
+      "invalid": "Invalid line. Use a quantity from 1 to 100 and balanced parentheses.",
+      "unknown": "Not found in available content: {name}",
+      "ambiguous": "Multiple matches found: {name}",
+      "limit": "Import at most 200 NPCs at a time.",
+      "add": "Add NPCs ({count})"
+    },
     "import": {
       "stagedItems": "Staged items",
       "readyForImport": "Item is ready for import",
