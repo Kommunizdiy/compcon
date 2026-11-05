@@ -156,6 +156,20 @@
                   {{ $t('common.fileImport') }}
                 </cc-button>
                 <div class="my-1" />
+                <cc-button
+                  v-if="itemType === 'Unit'"
+                  block
+                  prepend-icon="mdi-text-box-plus-outline"
+                  size="small"
+                  color="primary"
+                  @click="openTextImport(isActive)"
+                >
+                  {{ $t('gm.npcTextImport.title') }}
+                </cc-button>
+                <div
+                  v-if="itemType === 'Unit'"
+                  class="my-1"
+                />
                 <share-code-dialog
                   import-type="npc"
                   block-btn
@@ -185,6 +199,19 @@
         </div>
       </div>
     </v-main>
+    <cc-dialog
+      v-if="itemType === 'Unit'"
+      v-model="textImportModal"
+      :title="$t('gm.npcTextImport.title')"
+      :close-on-click="false"
+      major
+      max-width="900px"
+    >
+      <npc-text-importer
+        v-if="textImportModal"
+        @imported="textImportModal = false"
+      />
+    </cc-dialog>
   </v-layout>
 </template>
 
@@ -198,6 +225,14 @@
   import ShareCodeDialog from '@/shared/ShareCodeDialog.vue'
   import { Npc } from '@/classes/npc/Npc'
   import { useDisplay } from 'vuetify'
+  import NpcTextImporter from '../npc_roster/npcs/_components/NpcTextImporter.vue'
+
+  const textImportModal = ref(false)
+
+  function openTextImport(isActive: { value: boolean }) {
+    textImportModal.value = true
+    isActive.value = false
+  }
 
   defineOptions({ name: 'GmCollectionView' })
 
