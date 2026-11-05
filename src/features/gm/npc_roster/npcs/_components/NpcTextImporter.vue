@@ -5,12 +5,28 @@
       v-model="tier"
       :items="[1, 2, 3]"
       :label="$t('gm.npcTextImport.tier')"
+      :disabled="importing"
+    />
+    <v-select
+      v-model="pcs"
+      :items="[1, 2, 3, 4, 5, 6, 7, 8]"
+      :label="$t('gm.npcTextImport.pcs')"
+      :disabled="importing"
+    />
+    <v-text-field
+      v-model="folder"
+      :label="$t('gm.npcTextImport.folder')"
+      :hint="$t('gm.npcTextImport.folderHelp')"
+      persistent-hint
+      :disabled="importing"
+      class="mb-4"
     />
     <v-textarea
       v-model="text"
       :label="$t('gm.npcTextImport.text')"
       :placeholder="$t('gm.npcTextImport.example')"
       rows="10"
+      :disabled="importing"
     />
     <v-alert
       v-if="text.trim() && !rows.length"
@@ -59,16 +75,23 @@
   import { Unit, UnitData } from '@/classes/npc/unit/Unit'
   import { NpcTemplate } from '@/classes/npc/template/NpcTemplate'
   import { NpcFeature } from '@/classes/npc/feature/NpcFeature'
-  import { matchNpcNames, parseNpcText } from '@/util/npcTextImport'
+  import { NpcTrait } from '@/classes/npc/feature/NpcItem/NpcTrait'
+  import { matchNpcNames, parseNpcText, parseNpcAccuracy } from '@/util/npcTextImport'
 
   const emit = defineEmits<{ imported: [] }>()
   const { t } = useI18n()
   const text = ref('')
   const tier = ref(1)
+  const pcs = ref(3)
+  const folder = ref('')
   const importing = ref(false)
   const compendium = CompendiumStore()
   const rows = computed(() =>
-    parseNpcText(text.value).map(entry => {
+    parseNpcText(
+      text.value,
+      pcs.value,
+      compendium.NpcTemplates.flatMap(x => [x.Data.name, x.Name])
+    ).map(entry => {
       const errors: string[] = []
       function resolve<T>(name: string, items: T[], names: (item: T) => string[]): T | undefined {
         const matches = matchNpcNames(name, items, names)
@@ -78,20 +101,40 @@
           )
         return matches.length === 1 ? matches[0] : undefined
       }
-      if (entry.error) errors.push(t('gm.npcTextImport.invalid'))
+      if (entry.error)
+        errors.push(
+          t(entry.error === 'target' ? 'gm.npcTextImport.target' : 'gm.npcTextImport.invalid')
+        )
       const npcClass = entry.error
         ? undefined
         : resolve(entry.className, compendium.NpcClasses, x => [x.Name, x.Data.name])
-      const templates = entry.templates.flatMap(name => {
-        const template = resolve(name, compendium.NpcTemplates, x => [x.Name, x.Data.name])
-        return template ? [template] : []
-      }) as NpcTemplate[]
+      const templates = entry.templates
+        .flatMap(name => {
+          const template = resolve(name, compendium.NpcTemplates, x => [x.Name, x.Data.name])
+          return template ? [template] : []
+        })
+        .filter((x, i, all) => all.findIndex(y => y.ID === x.ID) === i) as NpcTemplate[]
       const available = [
         ...(npcClass?.BaseFeatures || []),
         ...(npcClass?.OptionalFeatures || []),
         ...templates.flatMap(x => [...x.BaseFeatures, ...x.OptionalFeatures]),
       ]
       const features = entry.features.flatMap(name => {
+        const bonus = parseNpcAccuracy(name)
+        if (bonus)
+          return [
+            new NpcTrait({
+              id: `import_accuracy_${bonus.stat}_${bonus.accuracy}`,
+              name,
+              description: name,
+              effect: name,
+              origin: 'Text import',
+              type: 'Trait',
+              tags: [],
+              hide_active: false,
+              bonuses: [{ id: bonus.stat, val: 0, accuracy: bonus.accuracy }],
+            }),
+          ]
         const feature = resolve(
           name,
           available.filter((x, i, all) => all.findIndex(y => y.ID === x.ID) === i),
@@ -116,6 +159,7 @@
         const data = new UnitData()
         data.is_instance = true
         const unit = new Unit(data)
+        unit.FolderController.Folder = folder.value.trim()
         unit.NpcClassController.SetClass(row.npcClass!, tier.value)
         row.templates.forEach(template => unit.NpcTemplateController.AddTemplate(template))
         row.features.forEach(feature => {
