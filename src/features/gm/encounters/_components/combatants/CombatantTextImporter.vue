@@ -9,7 +9,7 @@
     <v-textarea
       v-model="text"
       :label="$t('gm.npcTextImport.text')"
-      placeholder="1x PRIEST (Empowered Shield)&#10;+2x ASSAULT Grunts"
+      :placeholder="$t('gm.npcTextImport.example')"
       rows="10"
     />
     <v-alert

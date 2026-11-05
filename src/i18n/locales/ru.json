@@ -743,6 +743,7 @@
   },
   "gm": {
     "npcTextImport": {
+      "example": "1x PRIEST (Empowered Shield)\n+2x ASSAULT Grunts",
       "title": "Из текста",
       "roster": "Список NPC",
       "help": "Вставьте строки вида 1x PRIEST (Empowered Shield) или +2x ASSAULT Grunts. Импортируются только отдельные строки, начинающиеся с количества и x. Заголовки и число PC игнорируются; все NPC добавляются обычными противниками.",
