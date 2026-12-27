@@ -63,7 +63,10 @@
       {{ npc.GmDescription }}
     </div>
 
-    <v-row dense>
+    <v-row
+      dense
+      class="mt-n2"
+    >
       <v-col>
         <div class="no-print-break">
           <print-npc-stats-grouped
@@ -249,5 +252,12 @@
 
   .feature-hide-btn:hover {
     opacity: 1;
+  }
+
+  /* the wider on-screen indent only makes room for the hide button */
+  @media print {
+    .feature-entry {
+      padding-left: 4px !important;
+    }
   }
 </style>

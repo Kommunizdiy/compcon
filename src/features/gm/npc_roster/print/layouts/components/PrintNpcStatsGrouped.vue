@@ -78,10 +78,10 @@
             <div class="gs-line">
               <v-icon
                 :icon="icon(s.key)"
-                size="18"
+                size="22"
                 class="gs-icon"
               />
-              <span class="gs-num">{{ s.value }}</span>
+              <span class="gs-num gs-num-l">{{ s.value }}</span>
             </div>
             <div class="gs-label">{{ s.label }}</div>
           </div>
@@ -229,18 +229,16 @@
             :key="s.key"
             class="gs-cell"
           >
-            <span class="gs-num gs-num-s">{{ s.value }}</span>
+            <span class="gs-num gs-num-attr">{{ s.value }}</span>
             <div class="gs-label">{{ s.label }}</div>
           </div>
         </div>
       </fieldset>
-    </div>
 
-    <div
-      v-if="others.length"
-      class="gs-row"
-    >
-      <fieldset class="gs-group gs-minor">
+      <fieldset
+        v-if="others.length"
+        class="gs-group gs-minor"
+      >
         <legend>{{ $t('gm.print.statGroups.other') }}</legend>
         <div class="gs-cells">
           <div
@@ -379,7 +377,7 @@
 
 <style scoped>
   .gs {
-    margin: 4px 0;
+    margin: 0;
     color: black;
   }
 
@@ -387,14 +385,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    gap: 6px;
-    margin-bottom: 5px;
+    gap: 4px;
+    margin-bottom: 2px;
   }
 
   .gs-group {
     border: 1px solid rgba(0, 0, 0, 0.45) !important;
     border-radius: 4px;
-    padding: 0 10px 5px !important;
+    padding: 0 6px 3px !important;
     height: auto !important;
     break-inside: avoid;
     page-break-inside: avoid;
@@ -440,12 +438,12 @@
     display: flex;
     align-items: center;
     justify-content: space-around;
-    gap: 16px;
+    gap: 10px;
     height: 100%;
   }
 
   .gs-cells-tight {
-    gap: 12px;
+    gap: 8px;
   }
 
   .gs-cell {
@@ -476,8 +474,16 @@
     font-size: 28pt;
   }
 
+  .gs-num-l {
+    font-size: 28pt;
+  }
+
+  .gs-num-attr {
+    font-size: 24pt;
+  }
+
   .gs-num-s {
-    font-size: 13pt;
+    font-size: 16pt;
   }
 
   .gs-label {
@@ -487,12 +493,12 @@
     letter-spacing: 0.03em;
     color: rgba(0, 0, 0, 0.72);
     white-space: nowrap;
-    margin-top: 2px;
+    margin-top: 1px;
   }
 
   .gs-tile {
-    min-width: 100px;
-    padding: 2px 8px;
+    min-width: 96px;
+    padding: 1px 6px;
     border-radius: 6px;
     display: flex;
     flex-direction: column;
