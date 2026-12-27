@@ -333,7 +333,12 @@ ol li[data-list='bullet'] {
 }
 
 @media print {
+  /* Firefox ignores forced page breaks on the first page inside flex containers */
+  .v-application,
+  .v-application__wrap,
   .cc-fill-root {
+    display: block !important;
     height: auto;
+    min-height: 0 !important;
   }
 }

@@ -376,7 +376,11 @@
 </script>
 
 <style scoped>
+  /* inline-block keeps the block whole: Firefox stretches split fieldsets unevenly */
   .gs {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
     margin: 0;
     color: black;
   }
