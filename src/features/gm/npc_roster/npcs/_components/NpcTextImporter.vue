@@ -37,19 +37,37 @@
     </v-alert>
     <v-list v-if="rows.length">
       <v-list-item
-        v-for="row in rows"
-        :key="row.entry.line"
+        v-for="(row, index) in rows"
+        :key="index"
       >
         <v-list-item-title>{{ row.entry.text }}</v-list-item-title>
-        <v-list-item-subtitle :class="row.errors.length ? 'text-error' : ''">
+        <v-list-item-subtitle
+          v-if="row.errors.length"
+          class="text-error"
+        >
+          {{ $t('gm.npcTextImport.skipped') }}: {{ row.errors.join('; ') }}
+        </v-list-item-subtitle>
+        <v-list-item-subtitle v-else>
           {{
-            row.errors.length
-              ? row.errors.join('; ')
-              : `${row.entry.count} × ${row.npcClass?.Name}${row.templates.length ? ' · ' + row.templates.map(x => x.Name).join(', ') : ''}${row.features.length ? ' (' + row.features.map(x => x.Name).join(', ') + ')' : ''}`
+            `${row.entry.count} × ${row.npcClass?.Name}${row.templates.length ? ' · ' + row.templates.map(x => x.Name).join(', ') : ''}${row.features.length ? ' (' + row.features.map(x => x.Name).join(', ') + ')' : ''}`
           }}
         </v-list-item-subtitle>
+        <div
+          v-for="warning in row.warnings"
+          :key="warning"
+          class="text-caption text-warning"
+        >
+          {{ warning }}
+        </div>
       </v-list-item>
     </v-list>
+    <v-alert
+      v-if="hasProblems && total > 0"
+      type="warning"
+      class="my-4"
+    >
+      {{ $t('gm.npcTextImport.partial') }}
+    </v-alert>
     <v-alert
       v-if="total > 200"
       type="error"
@@ -76,7 +94,12 @@
   import { NpcTemplate } from '@/classes/npc/template/NpcTemplate'
   import { NpcFeature } from '@/classes/npc/feature/NpcFeature'
   import { NpcTrait } from '@/classes/npc/feature/NpcItem/NpcTrait'
-  import { matchNpcNames, parseNpcText, parseNpcAccuracy } from '@/util/npcTextImport'
+  import {
+    findSimilarNpcName,
+    matchNpcNames,
+    parseNpcText,
+    parseNpcAccuracy,
+  } from '@/util/npcTextImport'
 
   const emit = defineEmits<{ imported: [] }>()
   const { t } = useI18n()
@@ -92,14 +115,26 @@
       pcs.value,
       compendium.NpcTemplates.flatMap(x => [x.Data.name, x.Name])
     ).map(entry => {
+      // errors skip the whole line; warnings import the NPC without the unresolved part
       const errors: string[] = []
-      function resolve<T>(name: string, items: T[], names: (item: T) => string[]): T | undefined {
+      const warnings: string[] = []
+      if (entry.choice) warnings.push(t('gm.npcTextImport.choice'))
+      function resolve<T>(
+        name: string,
+        items: T[],
+        names: (item: T) => string[],
+        problems: string[]
+      ): T | undefined {
         const matches = matchNpcNames(name, items, names)
-        if (matches.length !== 1)
-          errors.push(
+        if (matches.length === 1) return matches[0]
+        const similar = matches.length ? undefined : findSimilarNpcName(name, items, names)
+        if (similar)
+          warnings.push(t('gm.npcTextImport.similar', { name, match: names(similar)[0] }))
+        else
+          problems.push(
             t(matches.length ? 'gm.npcTextImport.ambiguous' : 'gm.npcTextImport.unknown', { name })
           )
-        return matches.length === 1 ? matches[0] : undefined
+        return similar
       }
       if (entry.error)
         errors.push(
@@ -107,10 +142,15 @@
         )
       const npcClass = entry.error
         ? undefined
-        : resolve(entry.className, compendium.NpcClasses, x => [x.Name, x.Data.name])
-      const templates = entry.templates
+        : resolve(entry.className, compendium.NpcClasses, x => [x.Name, x.Data.name], errors)
+      const templates = (npcClass ? entry.templates : [])
         .flatMap(name => {
-          const template = resolve(name, compendium.NpcTemplates, x => [x.Name, x.Data.name])
+          const template = resolve(
+            name,
+            compendium.NpcTemplates,
+            x => [x.Name, x.Data.name],
+            warnings
+          )
           return template ? [template] : []
         })
         .filter((x, i, all) => all.findIndex(y => y.ID === x.ID) === i) as NpcTemplate[]
@@ -119,7 +159,7 @@
         ...(npcClass?.OptionalFeatures || []),
         ...templates.flatMap(x => [...x.BaseFeatures, ...x.OptionalFeatures]),
       ]
-      const features = entry.features.flatMap(name => {
+      const features = (npcClass ? entry.features : []).flatMap(name => {
         const bonus = parseNpcAccuracy(name)
         if (bonus)
           return [
@@ -138,23 +178,26 @@
         const feature = resolve(
           name,
           available.filter((x, i, all) => all.findIndex(y => y.ID === x.ID) === i),
-          x => [x.Name, x.ItemData.name]
+          x => [x.Name, x.ItemData.name],
+          warnings
         )
         return feature ? [feature] : []
       }) as NpcFeature[]
-      return { entry, npcClass, templates, features, errors }
+      return { entry, npcClass, templates, features, errors, warnings }
     })
   )
-  const total = computed(() => rows.value.reduce((sum, row) => sum + row.entry.count, 0))
-  const canImport = computed(
-    () => rows.value.length > 0 && total.value <= 200 && rows.value.every(row => !row.errors.length)
+  const importable = computed(() => rows.value.filter(row => !row.errors.length))
+  const hasProblems = computed(() =>
+    rows.value.some(row => row.errors.length || row.warnings.length)
   )
+  const total = computed(() => importable.value.reduce((sum, row) => sum + row.entry.count, 0))
+  const canImport = computed(() => total.value > 0 && total.value <= 200)
 
   async function importUnits() {
     if (!canImport.value || importing.value) return
     importing.value = true
     try {
-      for (const row of rows.value) {
+      for (const row of importable.value) {
         // Build without saving until all class, template and feature choices are applied.
         const data = new UnitData()
         data.is_instance = true

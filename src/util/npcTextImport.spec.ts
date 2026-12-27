@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { matchNpcNames, parseNpcText, parseNpcAccuracy } from './npcTextImport'
+import {
+  findSimilarNpcName,
+  matchNpcNames,
+  parseNpcAdditions,
+  parseNpcText,
+  parseNpcAccuracy,
+} from './npcTextImport'
 
 describe('NPC text import', () => {
   const scenario = `FOR 3 PCS: 1x HIVE (Driving Swarm, Seeker Cloud)
@@ -46,6 +52,86 @@ ENDLESS RAIN trait.
     expect(parseNpcText('Anything: 2x ASSAULTS (Rank Discipline)', 3)[0].count).toBe(2)
     const rows = parseNpcText('FOR 5 PCS: +1x HIVE\nREINFORCEMENTS\nFOR 3–4 PCS: 1x PRIEST', 3)
     expect(rows.map(x => x.className)).toEqual(['PRIEST'])
+  })
+  it('applies Add lists with systems, commas and accuracy bonuses', () => {
+    const rows = parseNpcText(`1x BARRICADE (Drag Down, Hunger/ Pursuit Limpets)
+1x PYRO (Siege Armor, Explosive Jet)
+BARRICADE: Add ELITE template and TITAN-SNARE DRONE system.
+PYRO: Add VETERAN template, +1 ACCURACY to
+HULL checks/saves, and ACROBAT trait.
++2x ASSAULT GRUNTS`)
+    expect(rows.map(x => [x.count, x.className, x.templates, x.features, x.error])).toEqual([
+      [
+        1,
+        'BARRICADE',
+        ['ELITE'],
+        ['Drag Down', 'Hunger/ Pursuit Limpets', 'TITAN-SNARE DRONE'],
+        undefined,
+      ],
+      [
+        1,
+        'PYRO',
+        ['VETERAN'],
+        ['Siege Armor', 'Explosive Jet', '+1 ACCURACY to HULL checks/saves', 'ACROBAT'],
+        undefined,
+      ],
+      [2, 'ASSAULT', ['Grunt'], [], undefined],
+    ])
+  })
+  it('ignores option group labels', () => {
+    const [row] = parseNpcText(`1x ULTRA OPERATOR (Operator options: Fade Generator, Telefrag,
+Nova Missiles; Ultra options: Short-Cycle Lance, Limitless)
+OPERATOR: Add COMMANDER template and QUICK MARCH trait.`)
+    expect(row).toMatchObject({
+      className: 'OPERATOR',
+      templates: ['Ultra', 'COMMANDER'],
+      features: [
+        'Fade Generator',
+        'Telefrag',
+        'Nova Missiles',
+        'Short-Cycle Lance',
+        'Limitless',
+        'QUICK MARCH',
+      ],
+    })
+  })
+  it('spreads a choice of classes within the per-class limit', () => {
+    const pool = (n: number) =>
+      parseNpcText(`Up to ${n}x Hornet, Scourer, and Sentinel Grunts (no more than
+2x of any one class; see below for details)`).map(x => [
+        x.count,
+        x.className,
+        x.templates,
+        x.features,
+      ])
+    expect(pool(4)).toEqual([
+      [2, 'Hornet', ['Grunt'], []],
+      [1, 'Scourer', ['Grunt'], []],
+      [1, 'Sentinel', ['Grunt'], []],
+    ])
+    expect(pool(9).map(x => x[0])).toEqual([2, 2, 2])
+  })
+  it('modifies the full NPC rather than Grunts of the same class', () => {
+    const rows = parseNpcText('1x SENTINEL\n2x SENTINEL GRUNTS\nSENTINEL: Add ELITE template.')
+    expect(rows.map(x => x.templates)).toEqual([['ELITE'], ['Grunt']])
+  })
+  it('splits plural lists but keeps names containing "and"', () => {
+    expect(parseNpcAdditions('ELITE and VETERAN templates and HIT AND RUN trait')).toEqual({
+      templates: ['ELITE', 'VETERAN'],
+      features: ['HIT AND RUN'],
+    })
+    expect(parseNpcAdditions('ACROBAT, QUICK MARCH traits')).toEqual({
+      templates: [],
+      features: ['ACROBAT', 'QUICK MARCH'],
+    })
+  })
+  it('finds a single close name for typos only', () => {
+    const find = (name: string, items: string[]) => findSimilarNpcName(name, items, x => [x])
+    const items = ['Hunter/Pursuit Limpets', 'Drag Down']
+    expect(find('Hunger/ Pursuit Limpets', items)).toBe('Hunter/Pursuit Limpets')
+    expect(find('Seeker Cloud', items)).toBeUndefined()
+    expect(find('Weapon Mk 2', ['Weapon Mk 1'])).toBeUndefined()
+    expect(find('Pattern X', ['Pattern A', 'Pattern B'])).toBeUndefined()
   })
   it('blocks ambiguous or missing modification targets', () => {
     expect(parseNpcText('2x SENTINEL\nSENTINEL: Add COMMANDER template.')[1].error).toBe('target')

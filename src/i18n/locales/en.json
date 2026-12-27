@@ -702,6 +702,10 @@
   },
   "gm": {
     "npcTextImport": {
+      "choice": "The text offers a choice of classes; the quantity was split evenly. Edit the text to change it.",
+      "skipped": "Line skipped",
+      "partial": "Some lines have problems. Lines marked as skipped and options that were not found will not be imported; everything else will.",
+      "similar": "“{name}” not found, using the closest match: {match}",
       "target": "Modification target is missing or ambiguous. Specify a single NPC.",
       "folderHelp": "Optional. Creates or reuses this folder for all imported NPCs.",
       "folder": "Encounter name / folder",
