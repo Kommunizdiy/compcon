@@ -95,21 +95,21 @@ OPERATOR: Add COMMANDER template and QUICK MARCH trait.`)
       ],
     })
   })
-  it('spreads a choice of classes within the per-class limit', () => {
-    const pool = (n: number) =>
-      parseNpcText(`Up to ${n}x Hornet, Scourer, and Sentinel Grunts (no more than
-2x of any one class; see below for details)`).map(x => [
-        x.count,
-        x.className,
-        x.templates,
-        x.features,
-      ])
-    expect(pool(4)).toEqual([
-      [2, 'Hornet', ['Grunt'], []],
-      [1, 'Scourer', ['Grunt'], []],
-      [1, 'Sentinel', ['Grunt'], []],
+  it('accepts punctuation after a unit', () => {
+    const rows = parseNpcText('1x PYRO (Explosive Jet).\n1x HIVE.')
+    expect(rows.map(x => [x.className, x.features, x.error])).toEqual([
+      ['PYRO', ['Explosive Jet'], undefined],
+      ['HIVE', [], undefined],
     ])
-    expect(pool(9).map(x => x[0])).toEqual([2, 2, 2])
+  })
+  it('lists every class offered as a choice with its maximum', () => {
+    const rows = parseNpcText(`Up to 4x Hornet, Scourer, and Sentinel Grunts (no more than
+2x of any one class; see below for details).`)
+    expect(rows.map(x => [x.count, x.className, x.templates, x.features, x.choice])).toEqual([
+      [2, 'Hornet', ['Grunt'], [], true],
+      [2, 'Scourer', ['Grunt'], [], true],
+      [2, 'Sentinel', ['Grunt'], [], true],
+    ])
   })
   it('modifies the full NPC rather than Grunts of the same class', () => {
     const rows = parseNpcText('1x SENTINEL\n2x SENTINEL GRUNTS\nSENTINEL: Add ELITE template.')

@@ -13,6 +13,10 @@
         </div>
       </v-col>
       <v-col cols="auto ml-auto">
+        <npc-organizer-print
+          :npc="npc"
+          :options="options"
+        />
         <v-chip
           label
           size="small"
@@ -82,6 +86,7 @@
   import type { Doodad } from '@/classes/npc/doodad/Doodad'
   import PrintNpcStats from './components/PrintNpcStats.vue'
   import NpcNarrativePrintSection from './components/NpcNarrativePrintSection.vue'
+  import NpcOrganizerPrint from './components/NpcOrganizerPrint.vue'
 
   defineOptions({ name: 'DoodadPrint' })
 

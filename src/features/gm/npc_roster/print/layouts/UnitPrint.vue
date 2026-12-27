@@ -30,6 +30,10 @@
         </div>
       </v-col>
       <v-col cols="auto ml-auto">
+        <npc-organizer-print
+          :npc="npc"
+          :options="options"
+        />
         <v-chip
           label
           size="small"
@@ -179,6 +183,7 @@
   import PrintNpcStats from './components/PrintNpcStats.vue'
   import PrintNpcStatsGrouped from './components/PrintNpcStatsGrouped.vue'
   import NpcNarrativePrintSection from './components/NpcNarrativePrintSection.vue'
+  import NpcOrganizerPrint from './components/NpcOrganizerPrint.vue'
   import { isFeatureHidden, setFeatureHidden, unhideAllForNpc } from '../hiddenFeatures'
 
   defineOptions({ name: 'UnitPrint' })

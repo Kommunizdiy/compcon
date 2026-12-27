@@ -96,7 +96,7 @@ export function parseNpcText(
       }
       continue
     }
-    const body = match![2].match(/^([^()]+?)(?:\s*\(([^()]*)\))?\s*$/)
+    const body = match![2].match(/^([^()]+?)(?:\s*\(([^()]*)\))?[\s.,;]*$/)
     if (!body || !Number.isSafeInteger(entry.count) || entry.count < 1 || entry.count > 100)
       entry.error = 'invalid'
     else {
@@ -140,9 +140,9 @@ function extractTemplates(entry: NpcTextEntry, templateNames: string[]) {
   }
 }
 
-/** Spreads "4x A, B, and C" evenly over the classes, at most `limit` of each. */
+/** Turns "4x A, B, and C" into one entry per class, each with at most `limit` units. */
 function splitChoice(entry: NpcTextEntry, limit: number): NpcTextEntry[] {
-  const options = entry.className
+  return entry.className
     .split(',')
     .flatMap(x =>
       x
@@ -154,14 +154,11 @@ function splitChoice(entry: NpcTextEntry, limit: number): NpcTextEntry[] {
     .map(className => ({
       ...entry,
       className,
-      count: 0,
+      count: Math.min(entry.count, limit),
       templates: [...entry.templates],
       features: [...entry.features],
       choice: true,
     }))
-  let left = Math.min(entry.count, limit * options.length)
-  for (let i = 0; left > 0; i = (i + 1) % options.length, left--) options[i].count++
-  return options.filter(x => x.count > 0)
 }
 
 const ADDITION_KIND = 'template|trait|system|weapon|reaction|tech|feature'

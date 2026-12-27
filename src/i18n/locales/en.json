@@ -702,7 +702,6 @@
   },
   "gm": {
     "npcTextImport": {
-      "choice": "The text offers a choice of classes; the quantity was split evenly. Edit the text to change it.",
       "skipped": "Line skipped",
       "partial": "Some lines have problems. Lines marked as skipped and options that were not found will not be imported; everything else will.",
       "similar": "“{name}” not found, using the closest match: {match}",
@@ -713,7 +712,7 @@
       "example": "1x PRIEST (Empowered Shield)\n+2x ASSAULT Grunts",
       "title": "From text",
       "roster": "NPC roster",
-      "help": "Paste encounter forces. PC thresholds are cumulative. Wrapped options, templates and Add instructions are applied before preview. Each NPC is created as a separate roster entry.",
+      "help": "Paste encounter forces. PC thresholds are cumulative. Wrapped options, templates and Add instructions are applied before preview. Identical NPCs are created once, with the quantity added to the name (x2).",
       "tier": "NPC tier",
       "text": "NPC text",
       "empty": "No NPC lines found for the selected PC count. Use a quantity followed by x.",

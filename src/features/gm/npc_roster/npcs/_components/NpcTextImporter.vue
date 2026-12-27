@@ -1,18 +1,54 @@
 <template>
   <v-container>
     <p class="mb-4">{{ $t('gm.npcTextImport.help') }}</p>
-    <v-select
-      v-model="tier"
-      :items="[1, 2, 3]"
-      :label="$t('gm.npcTextImport.tier')"
-      :disabled="importing"
-    />
-    <v-select
-      v-model="pcs"
-      :items="[1, 2, 3, 4, 5, 6, 7, 8]"
-      :label="$t('gm.npcTextImport.pcs')"
-      :disabled="importing"
-    />
+    <div class="d-flex flex-wrap ga-6 mb-4">
+      <div>
+        <div class="text-caption mb-1">{{ $t('gm.npcTextImport.tier') }}</div>
+        <v-btn-toggle
+          v-model="tier"
+          density="compact"
+          color="accent"
+          variant="outlined"
+          divided
+          mandatory
+          :disabled="importing"
+          :aria-label="$t('gm.npcTextImport.tier')"
+        >
+          <v-btn
+            v-for="n in 3"
+            :key="n"
+            :value="n"
+            min-width="40"
+            class="px-0"
+          >
+            {{ n }}
+          </v-btn>
+        </v-btn-toggle>
+      </div>
+      <div>
+        <div class="text-caption mb-1">{{ $t('gm.npcTextImport.pcs') }}</div>
+        <v-btn-toggle
+          v-model="pcs"
+          density="compact"
+          color="accent"
+          variant="outlined"
+          divided
+          mandatory
+          :disabled="importing"
+          :aria-label="$t('gm.npcTextImport.pcs')"
+        >
+          <v-btn
+            v-for="n in 8"
+            :key="n"
+            :value="n"
+            min-width="40"
+            class="px-0"
+          >
+            {{ n }}
+          </v-btn>
+        </v-btn-toggle>
+      </div>
+    </div>
     <v-text-field
       v-model="folder"
       :label="$t('gm.npcTextImport.folder')"
@@ -49,7 +85,7 @@
         </v-list-item-subtitle>
         <v-list-item-subtitle v-else>
           {{
-            `${row.entry.count} × ${row.npcClass?.Name}${row.templates.length ? ' · ' + row.templates.map(x => x.Name).join(', ') : ''}${row.features.length ? ' (' + row.features.map(x => x.Name).join(', ') + ')' : ''}`
+            `${row.entry.choice ? '≤ ' : ''}${row.entry.count} × ${row.npcClass?.Name}${row.templates.length ? ' · ' + row.templates.map(x => x.Name).join(', ') : ''}${row.features.length ? ' (' + row.features.map(x => x.Name).join(', ') + ')' : ''}`
           }}
         </v-list-item-subtitle>
         <div
@@ -118,7 +154,6 @@
       // errors skip the whole line; warnings import the NPC without the unresolved part
       const errors: string[] = []
       const warnings: string[] = []
-      if (entry.choice) warnings.push(t('gm.npcTextImport.choice'))
       function resolve<T>(
         name: string,
         items: T[],
@@ -186,11 +221,23 @@
       return { entry, npcClass, templates, features, errors, warnings }
     })
   )
-  const importable = computed(() => rows.value.filter(row => !row.errors.length))
+  // one roster entry per distinct build; repeated lines only add to its quantity
+  const importable = computed(() => {
+    const ids = (items: { ID: string }[]) => [...new Set(items.map(x => x.ID))].sort()
+    const builds = new Map<string, (typeof rows.value)[number] & { count: number }>()
+    for (const row of rows.value) {
+      if (row.errors.length) continue
+      const key = JSON.stringify([row.npcClass!.ID, ids(row.templates), ids(row.features)])
+      const build = builds.get(key)
+      if (build) build.count += row.entry.count
+      else builds.set(key, { ...row, count: row.entry.count })
+    }
+    return [...builds.values()]
+  })
   const hasProblems = computed(() =>
     rows.value.some(row => row.errors.length || row.warnings.length)
   )
-  const total = computed(() => importable.value.reduce((sum, row) => sum + row.entry.count, 0))
+  const total = computed(() => importable.value.length)
   const canImport = computed(() => total.value > 0 && total.value <= 200)
 
   async function importUnits() {
@@ -209,13 +256,12 @@
           if (!unit.NpcFeatureController.Features.some(x => x.ID === feature.ID))
             unit.NpcFeatureController.AddFeature(feature)
         })
-        for (let i = 0; i < row.entry.count; i++) {
-          const copy = unit.CreateInstance<UnitData>()
-          copy.is_instance = false
-          copy.instanceId = ''
-          copy.originId = ''
-          await NpcStore().AddNpc(Unit.Deserialize(copy))
-        }
+        if (row.count > 1) unit.Name = `${unit.DefaultName} x${row.count}`
+        const copy = unit.CreateInstance<UnitData>()
+        copy.is_instance = false
+        copy.instanceId = ''
+        copy.originId = ''
+        await NpcStore().AddNpc(Unit.Deserialize(copy))
       }
       text.value = ''
       emit('imported')

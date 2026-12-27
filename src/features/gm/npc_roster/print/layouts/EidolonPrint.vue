@@ -20,6 +20,10 @@
         </div>
       </v-col>
       <v-col cols="auto ml-auto">
+        <npc-organizer-print
+          :npc="npc"
+          :options="options"
+        />
         <v-chip
           label
           size="small"
@@ -196,6 +200,7 @@
   import NpcFeaturePrint from './components/NpcFeaturePrint.vue'
   import PrintNpcStats from './components/PrintNpcStats.vue'
   import NpcNarrativePrintSection from './components/NpcNarrativePrintSection.vue'
+  import NpcOrganizerPrint from './components/NpcOrganizerPrint.vue'
   import { persistentTraits as localizedPersistentTraits } from '@/classes/npc/eidolon/EidolonLayer'
 
   defineOptions({ name: 'EidolonPrint' })

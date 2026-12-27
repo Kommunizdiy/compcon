@@ -60,6 +60,8 @@ const INCLUDE = {
   passiveFeatures: opt('passiveFeatures', 'Passive Features'),
   groupedStats: opt('groupedStats', 'Grouped Stat Block'),
   hideStatFeatures: opt('hideStatFeatures', 'Hide Features Counted in Stats'),
+  folder: opt('folder', 'Folder'),
+  labels: opt('labels', 'Labels'),
   appendLined: opt('appendLined', 'Append Lined Section'),
   appendUnlined: opt('appendUnlined', 'Append Unlined Section'),
 } as const

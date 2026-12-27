@@ -85,6 +85,8 @@
         INCLUDE.passiveFeatures,
         INCLUDE.groupedStats,
         INCLUDE.hideStatFeatures,
+        INCLUDE.folder,
+        INCLUDE.labels,
         INCLUDE.appendLined,
         INCLUDE.appendUnlined,
       ],
